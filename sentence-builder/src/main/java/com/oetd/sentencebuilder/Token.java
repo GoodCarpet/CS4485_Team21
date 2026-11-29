@@ -1,20 +1,52 @@
 package com.oetd.sentencebuilder;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
-// Aniq Sunesara 10/23/26
-// Give me the exact updated TokenTransition.java and Token.java code to make the application work with our schema.
+
+// Ethan Thompson - 11/28/2026
+// Add stored procedure query definitions
+
+@SqlResultSetMapping(
+        name="TokenMapping",
+        entities=@EntityResult(
+                entityClass = Token.class,
+                fields={
+                        @FieldResult(name="token_id", column="token_id"),
+                        @FieldResult(name="token_text", column="token_text"),
+                        @FieldResult(name="total_count", column="total_count"),
+                        @FieldResult(name="start_count", column="start_count"),
+                        @FieldResult(name="end_count", column="end_count"),
+                        @FieldResult(name="created_at", column="created_at"),
+                }
+        )
+)
+
+
+
 @Entity
+@NamedStoredProcedureQuery(
+        name="getTokens",
+        procedureName ="getTokens",
+        resultClasses = Token.class
+)
+
+@NamedStoredProcedureQuery(
+        name="getTokenByText",
+        procedureName="getTokenByText",
+        resultClasses = Token.class,
+        parameters = @StoredProcedureParameter(name="t_text", type = String.class, mode = ParameterMode.IN)
+)
+@NamedStoredProcedureQuery(
+        name="tokenSearch",
+        procedureName="tokenSearch",
+        parameters = @StoredProcedureParameter(name="text", type = String.class, mode = ParameterMode.IN),
+        resultClasses = Token.class
+)
 @Table(name = "Token")
 public class Token {
     @Id

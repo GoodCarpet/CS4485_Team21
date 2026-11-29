@@ -1,6 +1,8 @@
 package com.oetd.sentencebuilder;
 
+import jakarta.persistence.StoredProcedureQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import org.hibernate.Hibernate;
 import org.hibernate.SessionFactory;
 
 import java.io.File;
@@ -17,25 +19,20 @@ import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+//import java.util.List;
 
+// Aniq Sunesara
+// Prompt: "in sbservice, create an updated addfile function that will split the words, normalize them,
+// and separate punctuations into their own tokens. Then update the Token table, Token_Transition table, and the Imported_File Table accordingly."
 
+// Aniq Sunesara
+// Prompt: "in SBService, add a function that takes a string of a sentence and string of a generation method as input.
+// The function will then parse the sentence, update the counts of the tokens used, and adds the generated sentence and
+// all its properties into the database via the GeneratedSentence ORM"
 /** Import normalized words and standalone punctuation into the shared MySQL schema. */
 public class SBService {
     // Keeps prepared statements small when importing an entire novel.
     private static final int SQL_BATCH_SIZE = 250;
-
-
-    private final SessionFactory sessionFactory;
-
-    public SBService(SessionFactory sf) {
-        this.sessionFactory = sf;
-    }
-
-    // Aniq Sunesara 10/30/26
-    // Prompt: "in sbservice, create an updated addfile function that will split the words, normalize them,
-    // and separate punctuations into their own tokens. Then update the Token table, Token_Transition table, and the Imported_File Table accordingly."
-    //
-    // added upsertTokens and upsertTransitions as well
 
     // A sequence of letters/marks/numbers, or one punctuation/symbol character.
     private static final Pattern TOKEN_PATTERN = Pattern.compile(
@@ -44,6 +41,13 @@ public class SBService {
     private static final Pattern WORD_TOKEN_PATTERN = Pattern.compile(
             "[\\p{L}\\p{M}\\p{N}]+"
     );
+
+    private final SessionFactory sessionFactory;
+
+    public SBService(SessionFactory sf) {
+        this.sessionFactory = sf;
+    }
+
     public void addFile(File file) throws IOException {
         if (file == null || !file.isFile()) {
             throw new IOException("Please select an existing text file.");
@@ -97,10 +101,8 @@ public class SBService {
             // The duplicate-file check, token updates, transitions, and import
             // history are all part of the SAME database transaction.
             sessionFactory.inTransaction(session -> {
-                boolean alreadyImported = !session.createQuery(
-                                "select f.fileId from ImportedFile f where f.fileHash = :hash",
-                                Long.class)
-                        .setParameter("hash", fileHash)
+                boolean alreadyImported = !session.createNamedStoredProcedureQuery("importedFileCheck")
+                        .setParameter("hash_val", fileHash)
                         .setMaxResults(1)
                         .getResultList()
                         .isEmpty();
@@ -131,10 +133,6 @@ public class SBService {
     }
 
 
-    // Aniq Sunesara 11/05/26
-    // Prompt: "in SBService, add a function that takes a string of a sentence and string of a generation method as input.
-    // The function will then parse the sentence, update the counts of the tokens used, and adds the generated sentence and
-    // all its properties into the database via the GeneratedSentence ORM"
     /**
      * Records a generated sentence and includes it in the token corpus.
      *
@@ -357,6 +355,8 @@ public class SBService {
         return tokenIds;
     }
 
+
+
     private static void upsertTransitions(
             Connection connection, List<String> words, Map<String, Long> tokenIds)
             throws SQLException {
@@ -430,16 +430,15 @@ public class SBService {
         }
     }
 
-    // Aniq Sunesara 11/20/26
-    // prompt: "Add a tab onto the GUI that will display all the generated sentences and related data"
     /**
      * Returns saved generated sentences, newest first.
      * Fetching the starting token in the same session avoids lazy-loading
      * errors when the JavaFX table accesses its text after the session closes.
      * This method only reads from the database.
      */
+    @SuppressWarnings("unchecked")
     public List<GeneratedSentence> getGeneratedSentences() {
-        return sessionFactory.fromTransaction(session ->
+         return sessionFactory.fromTransaction(session ->
                 session.createQuery(
                         "select g from GeneratedSentence g " +
                                 "left join fetch g.startingToken " +
@@ -451,34 +450,41 @@ public class SBService {
     // James Parker - 11/25/2026
     // Returns all imported file records ordered newest first for the Imported Files tab.
     // AI-assisted (Gemini) - Prompt: "Can you give me the code for the imported file history tab? Both for fxml and java please."
-    public List<ImportedFile> getImportedFiles() {
-        return sessionFactory.fromTransaction(session ->
-                session.createQuery(
-                        "select f from ImportedFile f order by f.importedAt desc, f.fileId desc",
-                        ImportedFile.class
-                ).getResultList());
-    }
 
+    // Ethan Thompson - 11/27/2026
+    // Modify relevant queries to use Stored Procedures. Certain queries left untouched where lazy loading is relevant
+    // b/c stored Procedures don't have built in lazy loading control capabilities with hibernate.
+    @SuppressWarnings("unchecked")
+    public List<ImportedFile> getImportedFiles() {
+        return sessionFactory.fromTransaction(session -> {
+                StoredProcedureQuery query = session.createNamedStoredProcedureQuery("getImportedFiles");
+                return (List<ImportedFile>) query.getResultList();
+        });
+    }
+    @SuppressWarnings("unchecked")
     public List<Token> getTokens() {
-        return sessionFactory.fromTransaction(session ->
-                session.createQuery("from Token", Token.class).getResultList());
+        return sessionFactory.fromTransaction(session -> {
+            StoredProcedureQuery query = session.createNamedStoredProcedureQuery("getTokens");
+            return (List<Token>) query.getResultList();
+        });
+
     }
 
     public Token getTokenByText(String token_text){
-        return sessionFactory.fromTransaction(sess -> {
-            return sess.createQuery("FROM Token t where t.token_text = :text", Token.class).setParameter("text", token_text).setMaxResults(1).getResultStream().findFirst().orElse(null);
+        return sessionFactory.fromTransaction(session -> {
+            StoredProcedureQuery query = session.createStoredProcedureQuery("getTokenByText").setParameter("t_text", token_text);
+            return (Token) query.setMaxResults(1).getSingleResultOrNull();
         });
     }
 
     // for autofill
+    @SuppressWarnings("unchecked")
     public List<Token> searchTokens(String currentString, int count){
-        return sessionFactory.fromTransaction(sess -> {
-            return sess
-                    .createQuery("FROM Token t where t.token_text LIKE :text", Token.class)
-                    .setParameter("text", currentString + "%")
-                    .setMaxResults(count)
-                    .getResultStream()
-                    .toList();
+        return sessionFactory.fromTransaction(session -> {
+                  StoredProcedureQuery query =  session.createStoredProcedureQuery("tokenSearch")
+                    .setParameter("text", currentString);
+
+                  return (List<Token>) query.setMaxResults(count).getResultList();
         });
     }
 
