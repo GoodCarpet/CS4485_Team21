@@ -21,11 +21,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 //import java.util.List;
 
-// Aniq Sunesara
+// Aniq Sunesara 10/30/26
 // Prompt: "in sbservice, create an updated addfile function that will split the words, normalize them,
 // and separate punctuations into their own tokens. Then update the Token table, Token_Transition table, and the Imported_File Table accordingly."
+// added upsertTokens and upsertTransitions as well
 
-// Aniq Sunesara
+// Aniq Sunesara 11/05/26
 // Prompt: "in SBService, add a function that takes a string of a sentence and string of a generation method as input.
 // The function will then parse the sentence, update the counts of the tokens used, and adds the generated sentence and
 // all its properties into the database via the GeneratedSentence ORM"
@@ -430,6 +431,8 @@ public class SBService {
         }
     }
 
+    // Aniq Sunesara 11/20/26
+    // prompt: "Add a tab onto the GUI that will display all the generated sentences and related data"
     /**
      * Returns saved generated sentences, newest first.
      * Fetching the starting token in the same session avoids lazy-loading
