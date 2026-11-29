@@ -8,6 +8,10 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+// Aniq Sunesara 10/23/26
+// Give me the exact updated TokenTransition.java and Token.java code to make the application work with our schema.
+
+
 // Ethan Thompson - 11/28/2026
 // Add stored procedure query definitions
 
