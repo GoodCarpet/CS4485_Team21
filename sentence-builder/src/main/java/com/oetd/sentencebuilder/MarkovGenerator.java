@@ -14,6 +14,12 @@ import java.util.stream.Collectors;
 // Core Markov Chain sentence generation engine supporting 4 algorithms, Hibernate DB loading,
 // bidirectional unknown-word learning, and auto-complete helpers.
 // AI-assisted (Gemini) - Prompt: "Implement a MarkovGenerator class in Java using Hibernate ORM with 4 generation algorithms, DB loading, and punctuation handling."
+
+// Ethan Thompson - 11/28/2026
+// Update queries to use stored procedure calls where possible.
+//
+
+
 public class MarkovGenerator {
 
     // 3+ Generation Algorithms for UI Dropdown Selection
@@ -79,6 +85,7 @@ public class MarkovGenerator {
     // Minchan Kwon - 11/12/2026
 // Loads all Token and TokenTransition records from MySQL via Hibernate into in-memory maps.
 // AI-assisted (Gemini) - Prompt: "Load tokens and transitions from MySQL via Hibernate into HashMaps and filter out punctuation from start words."
+    @SuppressWarnings("unchecked")
     public void loadTransitionsFromDB() {
         if (sessionFactory == null) {
             System.err.println("SessionFactory is not initialized in MarkovGenerator.");
@@ -90,8 +97,10 @@ public class MarkovGenerator {
         allWordsMap.clear();
 
         try (Session session = sessionFactory.openSession()) {
-            List<Token> tokens = session.createQuery("from Token", Token.class).getResultList();
+            List<Token> tokens = session.createNamedStoredProcedureQuery("getTokens").getResultList();
             Map<Long, String> idToTextMap = new HashMap<>();
+
+
 
             for (Token t : tokens) {
                 if (t.getToken_id() != null && t.getToken_text() != null) {
@@ -109,7 +118,7 @@ public class MarkovGenerator {
                 }
             }
 
-            List<TokenTransition> transitions = session.createQuery("from TokenTransition", TokenTransition.class).getResultList();
+            List<TokenTransition> transitions = session.createNamedStoredProcedureQuery("getTokenTransitions").getResultList();
             for (TokenTransition tt : transitions) {
                 if (tt.getId() != null) {
                     String prevWord = idToTextMap.get(tt.getId().getPreviousTokenId());
@@ -238,16 +247,17 @@ public class MarkovGenerator {
 
             tx.commit();
         } catch (Exception e) {
+            e.printStackTrace();
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
             System.err.println("Failed to persist custom word and transitions to DB: " + e.getMessage());
         }
     }
-
+    @SuppressWarnings("unchecked")
     private Token getOrCreateTokenEntity(Session session, String text, boolean isStart, boolean isEnd) {
-        List<Token> existing = session.createQuery("from Token where token_text = :text", Token.class)
-                .setParameter("text", text)
+        List<Token> existing = session.createNamedStoredProcedureQuery("getTokenByText")
+                .setParameter("t_text", text)
                 .getResultList();
 
         if (!existing.isEmpty()) {
@@ -281,14 +291,13 @@ public class MarkovGenerator {
         if (prevId == null || nextId == null) {
             return;
         }
-        session.createNativeMutationQuery(
-                        "INSERT INTO Token_Transition (previous_token_id, next_token_id, occurrence_count, user_selection_count) " +
-                                "VALUES (:prevId, :nextId, 1, 1) " +
-                                "ON DUPLICATE KEY UPDATE user_selection_count = user_selection_count + 1"
-                )
-                .setParameter("prevId", prevId)
-                .setParameter("nextId", nextId)
-                .executeUpdate();
+
+        session.createNamedStoredProcedureQuery("upsertTransitionEntity")
+                .setParameter("prev_ID", prevId)
+                .setParameter("next_ID", nextId)
+                .setParameter("occurr_Count", 1)
+                .setParameter("user_Count", 1);
+
     }
 
     /**
@@ -450,6 +459,11 @@ public class MarkovGenerator {
     // Minchan Kwon - 11/12/2026
 // Generates sentences using Weighted Markov, Greedy, Random Walk, or Pure Random algorithms without starting on punctuation.
 // AI-assisted (Gemini) - Prompt: "Implement 4 sentence generation algorithms (Weighted, Greedy, Random Walk, Pure Random) with clean punctuation spacing."
+
+    // Ethan Thompson - 11/27/2026
+// Update Greedy algorithm to start with a random word instead of the most frequent word in the database.
+// Fixes unintended behavior in batch generate where Greedy algo. creates the same sentence over and over.
+
     private String pickStartWord(Algorithm algorithm) {
         // 1. Prefer words with start_count > 0 that also have outgoing transitions
         Map<String, Integer> validStarts = new HashMap<>();
@@ -483,7 +497,8 @@ public class MarkovGenerator {
         }
 
         if (algorithm == Algorithm.GREEDY_MOST_FREQUENT) {
-            return getMostFrequentWord(validStarts);
+            List<String> keys = new ArrayList<>(validStarts.keySet());
+            return keys.get(random.nextInt(keys.size()));
         } else if (algorithm == Algorithm.RANDOM_WALK || algorithm == Algorithm.PURE_RANDOM_WORDS) {
             List<String> keys = new ArrayList<>(validStarts.keySet());
             return keys.get(random.nextInt(keys.size()));

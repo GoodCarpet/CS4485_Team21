@@ -4,12 +4,27 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
-
 // Aniq Sunesara 10/30/26
 // prompt: make a java ORM mapping file for both the Imported_File and Generated_Sentence tables
 
 /** Maps the existing Imported_File table. */
 @Entity
+
+
+// Ethan Thompson - 11/27/2026
+// Create Stored Procedures for as many queries as possible, and convert queries to use them
+@NamedStoredProcedureQuery(
+        name = "importedFileCheck",
+        procedureName = "checkImportedFiles",
+        //resultClasses = ImportedFile.class,
+        parameters = @StoredProcedureParameter(name = "hash_val", type = String.class, mode = ParameterMode.IN)
+)
+@NamedStoredProcedureQuery(
+        name = "getImportedFiles",
+        procedureName = "getImportedFiles",
+        resultClasses = ImportedFile.class
+)
+
 @Table(name = "Imported_File")
 public class ImportedFile {
 

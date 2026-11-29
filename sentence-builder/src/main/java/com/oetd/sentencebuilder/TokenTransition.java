@@ -1,17 +1,31 @@
 package com.oetd.sentencebuilder;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-import jakarta.persistence.EmbeddedId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.math.BigInteger;
 import java.util.Objects;
 
 // Aniq Sunesara 10/23/26
 // Give me the exact updated TokenTransition.java and Token.java code to make the application work with our schema.
+
+// Ethan Thompson - 11/28/2026
+// Add stored procedure query definitions
 @Entity
+@NamedStoredProcedureQuery(
+        name="getTokenTransitions",
+        procedureName="getTokenTransitions",
+        resultClasses = TokenTransition.class
+)
+@NamedStoredProcedureQuery(
+        name="upsertTransitionEntity",
+        procedureName="upsertTransitionEntity",
+        parameters={
+                @StoredProcedureParameter(name="prev_ID", type = BigInteger.class, mode=ParameterMode.IN),
+                @StoredProcedureParameter(name="next_ID", type = BigInteger.class, mode=ParameterMode.IN),
+                @StoredProcedureParameter(name="occurr_Count", type = BigInteger.class, mode=ParameterMode.IN),
+                @StoredProcedureParameter(name="user_Count", type = BigInteger.class, mode=ParameterMode.IN)}
+)
 @Table(name = "Token_Transition")
 public class TokenTransition {
     @Embeddable
