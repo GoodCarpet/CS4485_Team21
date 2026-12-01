@@ -1,5 +1,10 @@
 CREATE DATABASE  IF NOT EXISTS "sentence_builder" /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 USE `sentence_builder`;
+
+-- Aniq Sunesara 12/1/26
+-- Data Export from MySQL Workbench
+-- creates schema and stored procedures, not data
+
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: mysql-3316a945-sentence-builder-db.k.aivencloud.com    Database: sentence_builder
