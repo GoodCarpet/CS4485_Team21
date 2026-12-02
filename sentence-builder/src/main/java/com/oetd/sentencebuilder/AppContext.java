@@ -1,9 +1,11 @@
+// Zenna Allwein 2026-11-06
 package com.oetd.sentencebuilder;
 
 import com.oetd.sentencebuilder.config.DatabaseConfig;
 import org.hibernate.SessionFactory;
 
 import java.io.IOException;
+
 
 public class AppContext {
     private final SessionFactory sessionFactory;

@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+// Zenna Allwein 2026-10-23
 // Aniq Sunesara 10/23/26
 // Give me the exact updated TokenTransition.java and Token.java code to make the application work with our schema.
 

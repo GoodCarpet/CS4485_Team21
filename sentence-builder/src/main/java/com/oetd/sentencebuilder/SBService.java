@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 //import java.util.List;
 
 /** Import normalized words and standalone punctuation into the shared MySQL schema. */
+// Zenna Allwein 2026-10-23
 public class SBService {
     // Keeps prepared statements small when importing an entire novel.
     private static final int SQL_BATCH_SIZE = 250;
@@ -515,4 +516,3 @@ public class SBService {
         });
     }
 }
-

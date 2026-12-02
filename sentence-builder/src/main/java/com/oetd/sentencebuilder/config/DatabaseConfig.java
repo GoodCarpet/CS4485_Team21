@@ -11,6 +11,7 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 
 import java.io.IOException;
 
+// Zenna Allwein 2026-11-06
 public class DatabaseConfig {
 
     public static SessionFactory buildSessionFactory() throws IOException {
